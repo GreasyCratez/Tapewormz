@@ -1,0 +1,28 @@
+{
+  "name": "Tapewormz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.3.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "TpWm",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "TAPEWORMZ",
+  "knobs": [
+    { "parameter": 2, "label": "Abuse" },
+    { "parameter": 4, "label": "Age" },
+    { "parameter": 7, "label": "Mix" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 3, "label": "Speed" },
+    { "parameter": 5, "label": "Saturate" },
+    { "parameter": 6, "label": "Collar" }
+  ],
+  "file32": "VST/tapewormz-arm32.so",
+  "file64": "VST/tapewormz-arm64.so",
+  "description": "A tape machine with something living in it: six faces of dysfunction (Warble, Flutter, Dropout, Chewed, Drag, Possessed), Abuse, Speed, Age, Saturate, a Collar that holds the faces back, and a circuit-bent BENT page. Inspired by Freakshow Industries' Mishby.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}
