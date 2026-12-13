@@ -7,13 +7,14 @@
 // src/tw_programs.h (all shared with the tests). This file declares the parameters, feeds the engine and formats
 // the values for the screen.
 //
-// Threads: built the MoodRing 0.1.3 way. No threads, no host calls, no writes to its own parameters. prepare() and
+// Threads: built the MoodRing 0.1.3 way. No threads, no host calls (the one exception: after a preset pick, see gc_preset_report.h), no writes to its own parameters. prepare() and
 // reset() can arrive on the UI thread while process() runs (host contract), so they only raise a flag and the engine
 // is reset at the start of the next block, on the audio thread.
 //
 // MIDI: the MPC gives effects no MIDI and drops plugin MIDI output, so there is no MIDI code.
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "tw_engine.h"
 #include "tw_params.h"
 #include "tw_programs.h"
@@ -128,7 +129,7 @@ private:
         i.name = "Tapewormz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('T', 'p', 'W', 'm');   // == "uid" in plugin.json
-        i.version = 1000;
+        i.version = 3010;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -145,4 +146,4 @@ private:
     std::atomic<bool> resetPending_{ true };
 };
 
-MPC_PLUGIN_ENTRY(Tapewormz)
+GC_PLUGIN_ENTRY(Tapewormz)
