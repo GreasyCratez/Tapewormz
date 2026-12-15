@@ -37,3 +37,13 @@ bit-identical on all six faces).
 - Default Age is 5 %, so the host simulator's silent-input check (-80 dBFS) stays quiet; programs carry the hiss.
 - Face is a normal choice parameter drawn as six buttons (no MenuOverlay).
 - The Collar numbers (rotation above 85, timing CV) are our reading; the original's manual was not consulted.
+
+## Skin 0.4.0 (3D PEDAL page, 2026-12-14)
+
+Same route as Weepz 0.4.0 (handbook `pedal-3d-process.md`). Files: `tools/face_geom.py` (positions, shared), `face_paint.py`
+(the flat print), `render_pedal.py` (Blender bake: box, eight knobs, footswitch, lamp), `tools/chassis/` (`pedal.png`,
+`anchors.json`, `face.png`; checked in), `make_skin.py` (pointers, deck, notes card, BENT via `fs_bent.py`), `led_glow.py`.
+Mustard-bronze enamel, chocolate and cream print, worm-pink / cream / brown caps, the worm in its cassette in the picture
+window, Greasy.wtf mark. Skin only: Q-Links.json byte-identical to 0.3.1 (checked with `cmp`), no DSP change, BENT page
+unchanged. The "Freakshow" credit is dropped from `plugin.json`. The 0.3.1 script is `tools/legacy/make_skin_0.3.1.py`.
+Not installed, not seen on an MPC screen.
