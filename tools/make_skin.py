@@ -13,6 +13,9 @@ The CONTROL DECK on the right holds the Q-Link columns, as before and in the sam
 to 0.3.1): A Abuse / Speed / Engage, B Face / Collar, C Age / Saturate, D Mix / Level. BENT (fnKey 1) is the mod bay of
 tools/fs_bent.py (with fs_lab.py and fs_art.py), untouched; the old PEDAL page code of fs_lab.py is no longer used here.
 
+0.4.1: the PEDAL page lies on the butcher-block desk (tools/chassis/desk.png, tools/desk_wood.py) with wood showing
+round the deck; the pedal is at 95 %. BENT is untouched.
+
 No maker name, logo, product name or copied artwork anywhere.
 
 Usage:  make_skin.py <build/params.json> <out skins dir> [--preview <dir>] [--screenshot <png>]
@@ -113,18 +116,30 @@ LAMP = {"Engage": (255, 90, 40)}
 CHASSIS = os.path.join(HERE, "chassis")
 with open(os.path.join(CHASSIS, "anchors.json"), encoding="utf-8") as _f:
     ANCH = json.load(_f)
-FACE_S = 84                               # a face knob's film strip cell (pointer only)
-FACE_UP = 36                              # the cap's centre is this far below the cell's top
+FACE_S = 76                               # a face knob's film strip cell (pointer only)
+FACE_UP = 31                              # the cap's centre is this far below the cell's top
 
-# The deck: right of the pedal. Four columns of up to four rows (the Q-Link columns of 0.3.2, unchanged).
-PX, PY, PW, PH = 386, 8, 886, 612
+MARGIN = 26                               # wood showing round the deck
+GAP = 22                                  # wood between the pedal and the deck
+
+
+def _pedal_right():
+    """The pedal's right-most solid pixel on the screen (its side jack), read off the plate."""
+    a = np.asarray(Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA"))[..., 3]
+    return int(np.where((a > 200).any(axis=0))[0].max())
+
+
+# The deck: right of the pedal, on the desk. Four columns of up to four rows (the Q-Link columns of 0.3.2, unchanged).
+PX, PY = _pedal_right() + GAP, MARGIN
+PW, PH = W - MARGIN - PX, HT - 2 * MARGIN
 QPAD = 6
 CELL_W = 150
 VAL_W, VAL_H = 132, 24
-PCOL_X0, PCOL_PITCH = 432, 214
-ROWS_Y, CELL_H, DECK_KNOB = (96, 222, 348, 474), 116, 56
+PCOL_PITCH = 214
+PCOL_X0 = PX + (PW - 3 * PCOL_PITCH - CELL_W) // 2
+ROWS_Y, CELL_H, DECK_KNOB = tuple(MARGIN + 78 + 118 * i for i in range(4)), 112, 56
 NAME_Y, VAL_Y = 72, 86
-NOTES = (PCOL_X0 + PCOL_PITCH - 6, 362, 3 * PCOL_PITCH - 52, 234)       # the card under columns B to D
+NOTES = (PCOL_X0 + PCOL_PITCH - 6, PY + PH - 252, 3 * PCOL_PITCH - 52, 232)       # the card under columns B to D
 
 
 
@@ -661,18 +676,33 @@ NOTES_R = [("SATURATE", "tape drive and squash"), ("MIX", "dry to wet"), ("LEVEL
            ("ENGAGE", "on: worm, off: bypass")]
 
 
+def desk():
+    """Behind everything: the butcher-block desk, lit like the pedal (tools/chassis/desk.png, render_pedal.py --desk)."""
+    im = Image.open(os.path.join(CHASSIS, "desk.png")).convert("RGBA")
+    if im.size != (W, HT):
+        raise ValueError("tools/chassis/desk.png must be %dx%d" % (W, HT))
+    return im
+
+
+def lay_panel(im, pan, x, y):
+    """Lay the deck on the desk: a tight contact shadow and a wider soft one, thrown right and down like the pedal's."""
+    a = pan.getchannel("A")
+    for dx, dy, blur, alpha in ((2, 3, 2.5, 150), (7, 10, 13, 115)):
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((18, 10, 4, alpha), (x + dx, y + dy), a)
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    im.alpha_composite(pan, (x, y))
+
+
 def draw_page():
     plate = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
     if plate.size != (W, HT):
         raise ValueError("tools/chassis/pedal.png must be %dx%d" % (W, HT))
-    im = plate.copy()
-    panel = deck_panel(PW, PH)
-    sh = Image.new("RGBA", (W, HT), (0, 0, 0, 0))
-    sh.paste((0, 0, 0, 190), (PX - 5, PY + 7), panel.getchannel("A"))
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)))
-    im.alpha_composite(panel, (PX, PY))
+    im = desk()
+    im.alpha_composite(plate)                    # before the deck: its shadow must not dim the deck's labels
+    lay_panel(im, deck_panel(PW, PH), PX, PY)
     sc = screw(14)
-    for sx, sy in ((PX + 20, PY + 20), (PX + PW - 20, PY + 20), (PX + 20, PY + PH - 20), (PX + PW - 20, PY + PH - 20)):
+    for sx, sy in ((PX + 14, PY + 14), (PX + PW - 14, PY + 14), (PX + 14, PY + PH - 14), (PX + PW - 14, PY + PH - 14)):
         im.alpha_composite(sc, (sx - 7, sy - 7))
     deck = pedal_deck()
     p = Print(W, HT)
@@ -681,12 +711,12 @@ def draw_page():
             im.alpha_composite(value_slot(VAL_W, VAL_H), (wd["x"] + (CELL_W - VAL_W) // 2, wd["y"] + wd["val_y"]))
         p.text((wd["x"] + CELL_W / 2, wd["y"] + wd["name_y"]), NAMES[wd["param"]], 16, CREAM, track=1.6, path=FONT_ARCHIVO)
     left, right = PCOL_X0 + 6, col_x(3) + CELL_W + 14
-    p.text((left, 44), "THE PEDAL", 26, CREAM, track=2.0, anchor="lm", path=FONT_ARCHIVO)
-    p.text((right, 46), "Q-LINK COLUMNS", 15, CREAM_DIM, track=1.8, anchor="rm", path=FONT_SEMI)
-    p.line([(left - 6, 64), (right, 64)], width=1.2, fill=PLUM_LINE)
+    p.text((left, PY + 32), "THE PEDAL", 26, CREAM, track=2.0, anchor="lm", path=FONT_ARCHIVO)
+    p.text((right, PY + 34), "Q-LINK COLUMNS", 15, CREAM_DIM, track=1.8, anchor="rm", path=FONT_SEMI)
+    p.line([(left - 6, PY + 47), (right, PY + 47)], width=1.2, fill=PLUM_LINE)
     for c, t in enumerate(DECK_TITLES):
-        p.text((col_x(c) + CELL_W / 2, 79), t, 15, PINK, track=1.8, path=FONT_SEMI)
-    p.text((left, 604), "GREASYCRATEZ", 15, CREAM_DIM, track=2.6, anchor="lm", path=FONT_SEMI)
+        p.text((col_x(c) + CELL_W / 2, PY + 57), t, 15, PINK, track=1.8, path=FONT_SEMI)
+    p.text((left, PY + PH - 30), "GREASYCRATEZ", 15, CREAM_DIM, track=2.6, anchor="lm", path=FONT_SEMI)
     # the notes card
     x0, y0, cw, ch = NOTES
     shc = Image.new("RGBA", (W, HT), (0, 0, 0, 0))
@@ -766,7 +796,7 @@ def build_tui():
     bgc = "ff08070a"
     ch = children_for(face_widgets() + pedal_deck(), cell_defs)
     tabs = [obj(("version", 1), ("tabName", "PEDAL"), ("fnKeyIndex", 0), ("fnKeySubIndex", 0),
-                ("componentDefinition", component_definition([], ch, bgc, bg_image="bg_pedal.png")),
+                ("componentDefinition", component_definition([], ch, "ff5e4330", bg_image="bg_pedal.png")),
                 ("qlinkBoundsData", pedal_qrects()))]
     defs = list(cell_defs.items())
     defs.append(("knob overlay", overlay_component("KnobOverlay", knob_overlay_data(False), bgc)))
@@ -886,8 +916,9 @@ def main():
         fs_bent.preview(bg_bent, SPEC, assets, fs_bent.QRECTS).convert("RGB").save(os.path.join(a.preview, "%s - BENT.png" % product))
         fs_bent.preview(bg_bent, SPEC, assets).convert("RGB").save(os.path.join(a.preview, "%s - BENT (clean).png" % product))
     if a.screenshot:
-        shot = Image.new("RGB", (1280, 640), (8, 7, 10))
-        shot.paste(render_preview(bg_pedal, fw + pedal_deck(), assets, demo).convert("RGB"), (0, 6))
+        page = render_preview(bg_pedal, fw + pedal_deck(), assets, demo).convert("RGB")
+        shot = page.resize((1280, 640), Image.LANCZOS)          # the 6 px above and below: wood, not black
+        shot.paste(page, (0, 6))
         shot.save(a.screenshot)
     total = sum(os.path.getsize(os.path.join(a.out, n)) for n in os.listdir(a.out))
     print("make_skin: %d files, %.1f KB" % (len(os.listdir(a.out)), total / 1024))
